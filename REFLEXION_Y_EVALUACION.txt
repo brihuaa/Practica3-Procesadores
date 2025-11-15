@@ -1,0 +1,604 @@
+"""
+PREGUNTAS DE REFLEXIÓN ADICIONALES Y CRITERIOS DE EVALUACIÓN
+Práctica 3B - NLTK vs. spaCy
+"""
+
+# ============================================================================
+# PREGUNTAS ADICIONALES DE REFLEXIÓN (Ampliación)
+# ============================================================================
+
+preguntas_adicionales = """
+
+================================================================================
+PREGUNTAS ADICIONALES DE REFLEXIÓN - PARA PROFUNDIZACIÓN
+================================================================================
+
+1. ESCALABILIDAD Y RENDIMIENTO
+─────────────────────────────────────────────────────────────────────────────
+
+Pregunta: Si tuvieras que procesar 10 millones de tweets en tiempo real, 
+¿usarías NLTK stemming o spaCy lematización? Justifica tu respuesta considerando:
+a) Tiempo de procesamiento
+b) Precisión requerida
+c) Recursos computacionales
+d) Latencia máxima aceptable
+
+Respuesta esperada:
+- NLTK Stemming es preferible (~10x más rápido)
+- Pérdida de precisión es aceptable en análisis de trending topics
+- Ejemplo concreto: Twitter usa stemming, no lematización, por velocidad
+- Latencia típica: 100 tweets/segundo (NLTK) vs 10 tweets/segundo (spaCy)
+
+─────────────────────────────────────────────────────────────────────────────
+
+2. DISEÑO DE ONTOLOGÍAS Y REGLAS
+─────────────────────────────────────────────────────────────────────────────
+
+Pregunta: Diseña una ontología de chunking para identificar TODAS las 
+siguientes entidades en documentos legales españoles:
+
+- "Juzgado de lo Penal de [ciudad]" (ej. Juzgado de lo Penal de Madrid)
+- "Tribunal Supremo de [jurisdicción]"
+- "Fiscalía Provincial de [ciudad]"
+- "Juzgado de Instrucción número [X] de [ciudad]"
+
+Proporciona:
+a) Patrón RegexChunker para cada entidad
+b) Análisis de ambigüedades potenciales
+c) Casos limite que tu chunker podría fallar
+d) Solución propuesta para casos limite
+
+Respuesta esperada:
+
+```python
+patterns = r'''
+    # Juzgados de lo Penal
+    COURT_PENAL: {<NN> <ADP> <AJ> <ADP> <NN>}
+    
+    # Tribunal Supremo
+    COURT_SUPREMO: {<NN> <AJ> <ADP> <NN>}
+    
+    # Fiscalía
+    FISCAL: {<NN> <AJ> <ADP> <NN>}
+    
+    # Juzgado de Instrucción
+    COURT_INSTRUC: {<NN> <ADP> <NN> <NN> <NUM> <ADP> <NN>}
+'''
+```
+
+Casos límite a considerar:
+- Abreviaturas: "J.I." vs "Juzgado de Instrucción"
+- Números romanos: "Juzgado número III"
+- Variaciones: "Juzgado de lo Penal número 5 de Barcelona"
+
+─────────────────────────────────────────────────────────────────────────────
+
+3. EVALUACIÓN Y MÉTRICAS
+─────────────────────────────────────────────────────────────────────────────
+
+Pregunta: Proporciona una estrategia de evaluación para comparar:
+- NLTK Chunking vs spaCy NER
+
+en tareas de extracción de entidades legales. Debes incluir:
+
+a) Definición de métricas (Precisión, Recall, F1)
+b) Corpus de prueba (tamaño, composición)
+c) Casos de prueba críticos
+d) Interpretación de resultados
+
+Respuesta esperada:
+
+```python
+# Métricas estándar
+Precisión = TP / (TP + FP)  # De las encontradas, cuántas son correctas
+Recall = TP / (TP + FN)     # De las que hay, cuántas encontramos
+F1 = 2 * (Precisión * Recall) / (Precisión + Recall)
+
+# Corpus mínimo: 1000 documentos balanceados
+# - 30% contratos civiles
+# - 30% resoluciones judiciales
+# - 20% sentencias
+# - 20% recursos administrativos
+
+# Casos críticos:
+# 1. Nombres compuestos: "María del Carmen García López de la Fuente"
+# 2. Abreviaturas: "Dra. D. Juana Martínez Pérez, S.L."
+# 3. Límites ambiguos: "Ministro de Asuntos Exteriores y Cooperación"
+# 4. Acrónimos: AEPD, CNMC, ICAC
+```
+
+─────────────────────────────────────────────────────────────────────────────
+
+4. DISEÑO DE SISTEMA ROBUSTO
+─────────────────────────────────────────────────────────────────────────────
+
+Pregunta: Diseña un sistema de extracción de entidades híbrido que sea:
+a) Robusto ante variación (85%+ recall)
+b) Preciso en límites exactos (90%+ precisión)
+c) Eficiente en tiempo (<1 segundo por documento)
+d) Mantenible (código claro, reglas documentadas)
+
+Arquitectura esperada:
+
+```
+Entrada: Documento
+    ↓
+[1] Tokenización personalizada (NLTK RegexpTokenizer)
+    → Mantiene abreviaturas
+    → Preserva puntuación legal
+    ↓
+[2] Procesamiento con spaCy (NER + POS)
+    → Identifica candidatos de entidades
+    → Desambigua palabras clave
+    ↓
+[3] Post-procesamiento con reglas NLTK
+    → Valida límites de entidades largas
+    → Corrige falsos positivos comunes
+    → Fusiona fragmentos si es necesario
+    ↓
+[4] Validación ontológica
+    → Chequea contra diccionario de entidades válidas
+    → Reporta confianza de extracción
+    ↓
+Salida: Entidades etiquetadas con confianza
+```
+
+Implementación: Ver ejemplos_complementarios.py → PipelineHibridoNLTKSpacy
+
+─────────────────────────────────────────────────────────────────────────────
+
+5. TRANSFERENCIA DE CONOCIMIENTO
+─────────────────────────────────────────────────────────────────────────────
+
+Pregunta: ¿Cómo aplicarías lo aprendido en español a otro idioma?
+Considera:
+a) Cambios necesarios en NLTK (stemmer, tokenizer)
+b) Disponibilidad de modelos spaCy
+c) Disponibilidad de corpus anotados
+d) Particularidades del idioma objetivo
+
+Ejemplo: Cambio del español al portugués
+
+Cambios necesarios:
+```python
+# Stemming
+stemmer_pt = SnowballStemmer('portuguese')
+
+# Tokenización
+tokenizer = RegexpTokenizer(r"\b(?:Sr|Dra|Prof|etc)\.|...")
+
+# Modelos spaCy
+nlp_pt = spacy.load('pt_core_news_md')  # si está disponible
+
+# Si no está disponible:
+# → Usar English como fallback
+# → Entrenar modelo propio (requiere corpus ~1000+ documentos)
+```
+
+Consideraciones por idioma:
+- Inglés: spaCy excellente, NLTK completo
+- Francés: spaCy bueno, NLTK muy bueno
+- Alemán: spaCy bueno, NLTK limitado
+- Chino: spaCy experimental, NLTK no especializado
+- Árabe: spaCy no disponible, NLTK básico
+
+─────────────────────────────────────────────────────────────────────────────
+
+6. ÉTICA Y SESGOS EN PLN
+─────────────────────────────────────────────────────────────────────────────
+
+Pregunta: ¿Cuáles son los posibles sesgos en tu sistema de extracción 
+de entidades? Cómo podrían afectar a usuarios reales?
+
+Sesgos potenciales:
+a) Sesgo de cobertura: ¿Qué nombres propios NO reconoce?
+   - Nombres no-españoles: "José Wei", "Pierre Jean-Marie"
+   - Títulos de rango minoritario
+   
+b) Sesgo de género: ¿Reconoce igual "Ministro" que "Ministra"?
+   
+c) Sesgo de clase social: ¿Reconoce titulaciones académicas variadas?
+   - "Dr." vs "Licenciado" vs "Ingeniero"
+   
+d) Sesgo demográfico: Modelos entrenados en qué datos?
+   - Corpus es representativo? Está balanceado?
+
+Mitigación:
+- Auditar corpus de entrenamiento
+- Incluir nombres diversos
+- Probar casos de borde sistemáticamente
+- Documentar limitaciones
+- Considerar impacto en población afectada
+
+─────────────────────────────────────────────────────────────────────────────
+
+7. INTEGRACIÓN EN APLICACIONES REALES
+─────────────────────────────────────────────────────────────────────────────
+
+Pregunta: Describe cómo integrarías este pipeline en:
+a) Una aplicación web (Flask/Django)
+b) Un sistema de procesamiento batch
+c) Un API REST
+
+Consideraciones técnicas:
+- Carga en memoria del modelo spaCy (40MB)
+- Caché de resultados (Redis, memcached)
+- Manejo de errores y timeouts
+- Logging y monitoreo
+- Versionado de modelos
+
+Ejemplo arquitectura API REST:
+
+```
+POST /api/nlp/extract_entities
+{
+  "text": "La Dra. María García trabaja en la Corte Internacional.",
+  "model": "hybrid",  # nltk, spacy, hybrid
+  "min_confidence": 0.8
+}
+
+Response:
+{
+  "entities": [
+    {"text": "Dra. María García", "type": "PER", "confidence": 0.95},
+    {"text": "Corte Internacional", "type": "ORG", "confidence": 0.88}
+  ],
+  "processing_time_ms": 45,
+  "model_version": "1.0"
+}
+```
+
+"""
+
+# ============================================================================
+# CRITERIOS DE EVALUACIÓN DETALLADOS
+# ============================================================================
+
+criterios_evaluacion = {
+    "Código Python": {
+        "puntuación_maxima": 40,
+        "criterios": {
+            "Funcionalidad (15 puntos)": {
+                "descripcion": "El código ejecuta sin errores y realiza todas las tareas",
+                "indicadores": [
+                    "practica3b.py ejecuta completamente",
+                    "Todos los 4 tipos de tareas funcionan",
+                    "Manejo correcto de excepciones",
+                    "Comentarios claros en secciones clave"
+                ]
+            },
+            "Calidad y Estructura (15 puntos)": {
+                "descripcion": "Código bien organizado, legible y mantenible",
+                "indicadores": [
+                    "Funciones separadas por tarea",
+                    "Nombres de variables descriptivos",
+                    "Sin código duplicado",
+                    "Sigue PEP 8 (convenciones Python)"
+                ]
+            },
+            "Análisis y Comparativa (10 puntos)": {
+                "descripcion": "Comparación clara entre NLTK y spaCy",
+                "indicadores": [
+                    "Imprime resultados lado a lado",
+                    "Identifica ventajas de cada librería",
+                    "Documenta diferencias clave",
+                    "Proporciona ejemplos de cada técnica"
+                ]
+            }
+        }
+    },
+    
+    "Informe Comparativo (PDF)": {
+        "puntuación_maxima": 40,
+        "criterios": {
+            "Contenido Técnico (20 puntos)": {
+                "descripcion": "Precisión y profundidad del análisis",
+                "indicadores": [
+                    "Responde completamente 3 preguntas de reflexión",
+                    "Proporciona ejemplos de código funcional",
+                    "Análisis de pros/contras balanceado",
+                    "Conclusiones basadas en evidencia"
+                ]
+            },
+            "Estructura y Presentación (10 puntos)": {
+                "descripcion": "Documento bien organizado y profesional",
+                "indicadores": [
+                    "Índice / tabla de contenidos",
+                    "Secciones claramente delimitadas",
+                    "Formato consistente",
+                    "Sin errores ortográficos/gramaticales"
+                ]
+            },
+            "Originalidad y Reflexión (10 puntos)": {
+                "descripcion": "Pensamiento crítico y aportaciones propias",
+                "indicadores": [
+                    "Va más allá de lo requerido",
+                    "Incluye ejemplos adicionales",
+                    "Diseña mejoras al pipeline",
+                    "Considera casos de uso adicionales"
+                ]
+            }
+        }
+    },
+    
+    "Requisitos Obligatorios": {
+        "puntuación_maxima": 20,
+        "criterios": {
+            "Texto de Prueba (6 puntos)": {
+                "descripcion": "Cumple con 3 requisitos del enunciado",
+                "indicadores": [
+                    "✓ Entidad compuesta de 4+ palabras",
+                    "✓ Abreviaturas de tratamiento con punto",
+                    "✓ Ambigüedad morfológica en contexto formal"
+                ]
+            },
+            "Preguntas de Reflexión (10 puntos)": {
+                "descripcion": "Respuestas claras a 3 preguntas clave",
+                "indicadores": [
+                    "P1: Tokenización - corrige comportamiento",
+                    "P2: Límites - escenarios de superioridad",
+                    "P3: POS Tagging - importancia en análisis sintáctico",
+                    "Cada respuesta: 3-4 párrafos con ejemplos"
+                ]
+            },
+            "Tareas Paralelas (4 puntos)": {
+                "descripcion": "Contraste claro entre metodologías",
+                "indicadores": [
+                    "Tarea 1: Tokenización NLTK vs spaCy",
+                    "Tarea 2: Stemming vs Lematización",
+                    "Tarea 3: Chunking vs NER",
+                    "Tarea 4: POS Tagging para desambiguación"
+                ]
+            }
+        }
+    },
+    
+    "Entregables Adicionales": {
+        "puntuación_maxima": 0,  # Bonus
+        "criterios": {
+            "Ejemplos Complementarios (+5 puntos)": {
+                "descripcion": "Archivo con ejemplos reutilizables",
+                "indicadores": [
+                    "ejemplos_complementarios.py existe",
+                    "Contiene 6+ ejemplos funcionales",
+                    "Código bien comentado",
+                    "Demostrable ejecutando cada ejemplo"
+                ]
+            },
+            "Pipeline Híbrido (+5 puntos)": {
+                "descripcion": "Diseño de sistema combinado",
+                "indicadores": [
+                    "Aprovecha fortalezas de ambas librerías",
+                    "Código implementado y probado",
+                    "Documentación clara de flujo",
+                    "Casos de uso justificados"
+                ]
+            },
+            "Análisis de Casos Límite (+5 puntos)": {
+                "descripcion": "Identifica y maneja edge cases",
+                "indicadores": [
+                    "Nombres compuestos, acrónimos",
+                    "Puntuación anómala, símbolos especiales",
+                    "Propone soluciones robustas",
+                    "Pruebas exhaustivas documentadas"
+                ]
+            }
+        }
+    }
+}
+
+# ============================================================================
+# ESCALA DE EVALUACIÓN Y RÚBRICA NUMÉRICA
+# ============================================================================
+
+rubrica_numerica = """
+
+================================================================================
+ESCALA DE EVALUACIÓN - RÚBRICA NUMÉRICA
+================================================================================
+
+PUNTUACIÓN TOTAL: 100 PUNTOS
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│ DESGLOSE:                                                               │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Código Python funcional:           40 puntos                           │
+│ Informe Comparativo:               40 puntos                           │
+│ Requisitos Obligatorios:           20 puntos                           │
+│                                                                         │
+│ BONUS (Entregables Adicionales):   +15 puntos posibles                 │
+│ - Ejemplos Complementarios: +5 puntos                                  │
+│ - Pipeline Híbrido: +5 puntos                                          │
+│ - Análisis de Casos Límite: +5 puntos                                  │
+│                                                                         │
+│ MÁXIMO PUNTUACIÓN: 115 (con bonus)                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+
+CONVERSIÓN A NOTA (Escala 0-10):
+
+Puntos        Nota      Evaluación
+─────────────────────────────────────
+90-115        10        Sobresaliente (Excelente)
+80-89         9         Notable (Muy Bien)
+70-79         8         Bien
+60-69         7         Aprobado (Suficiente)
+50-59         6         Aprobado (Justo)
+< 50          < 6       Suspenso
+
+CRITERIOS POR NOTA:
+
+★★★★★ SOBRESALIENTE (90-115 puntos)
+├─ Código sin errores, bien estructurado
+├─ Informe excepcional con reflexión crítica
+├─ Todas las tareas completadas exitosamente
+├─ Bonus: Implementa análisis adicionales
+├─ Deja claro cuándo usar cada herramienta
+└─ Apto para publicación / presentación
+
+★★★★  NOTABLE (80-89 puntos)
+├─ Código funcional, algunas mejoras posibles
+├─ Informe muy completo
+├─ Tareas realizadas correctamente
+├─ Falta algún bonus
+├─ Buena comprensión del material
+└─ Apto para entrega satisfactoria
+
+★★★   BIEN (70-79 puntos)
+├─ Código funcional con errores menores
+├─ Informe adecuado pero superficial en partes
+├─ Tareas completadas
+├─ Sin bonus implementado
+├─ Comprensión básica correcta
+└─ Cumple requisitos
+
+★★    APROBADO (60-69 puntos)
+├─ Código con errores pero corregibles
+├─ Informe incompleto en algunas secciones
+├─ Falta alguna tarea o está mal hecha
+├─ Análisis superficial
+└─ Apenas cumple requisitos
+
+✗     SUSPENSO (< 60 puntos)
+├─ Código con errores graves o no ejecuta
+├─ Informe incoherente o muy incompleto
+├─ Faltan tareas significativas
+├─ No responde preguntas de reflexión
+└─ No cumple especificaciones
+
+"""
+
+# ============================================================================
+# CHECKLIST DE AUTO-EVALUACIÓN
+# ============================================================================
+
+checklist_autoevaluacion = """
+
+================================================================================
+CHECKLIST DE AUTO-EVALUACIÓN - ANTES DE ENTREGAR
+================================================================================
+
+REQUISITOS FUNDAMENTALES
+─────────────────────────────────────────────────────────────────────────────
+
+□ Texto de prueba:
+  □ Tiene 2-3 oraciones
+  □ Incluye entidad compuesta de 4+ palabras (ej. "Corte Internacional...")
+  □ Incluye abreviaturas con punto (ej. "Sra. Dra.")
+  □ Incluye palabra ambigua en contexto formal (ej. "alto funcionario")
+
+□ Requisitos técnicos previos instalados:
+  □ pip install nltk spacy scikit-learn ✓
+  □ python -m spacy download es_core_news_md ✓
+  □ nltk.download(['punkt', 'averaged_perceptron_tagger', 'tagsets']) ✓
+
+CÓDIGO PRINCIPAL (practica3b.py)
+─────────────────────────────────────────────────────────────────────────────
+
+□ Tarea 1 - Tokenización:
+  □ Implementa WordPunctTokenizer de NLTK
+  □ Implementa tokenización de spaCy
+  □ Compara comportamiento con abreviaturas
+  □ Identifica problema y solución
+
+□ Tarea 2 - Reducción Morfológica:
+  □ Implementa SnowballStemmer (NLTK)
+  □ Implementa lematización (spaCy)
+  □ Analiza calidad de resultados
+  □ Identifica casos de overstemming
+
+□ Tarea 3 - Extracción de Entidades:
+  □ Implementa Chunking con RegexpParser (NLTK)
+  □ Implementa NER con spaCy
+  □ Extrae "Corte Internacional de Justicia"
+  □ Compara límites exactos vs aproximados
+
+□ Tarea 4 - Análisis Lingüístico:
+  □ Implementa POS Tagging en NLTK
+  □ Implementa POS Tagging en spaCy
+  □ Analiza desambiguación de palabra ambigua
+  □ Explica importancia para análisis posterior
+
+□ Código técnico:
+  □ Ejecuta sin errores
+  □ Incluye manejo de excepciones
+  □ Comentarios en secciones clave
+  □ Genera archivo JSON de resultados
+  □ Tiempo de ejecución < 15 minutos
+
+INFORME COMPARATIVO
+─────────────────────────────────────────────────────────────────────────────
+
+□ Respuesta Pregunta 1 (Tokenización):
+  □ Describe comportamiento de WordPunctTokenizer
+  □ Proporciona solución con RegexpTokenizer
+  □ Incluye código funcional
+  □ Compara con ventajas de spaCy
+
+□ Respuesta Pregunta 2 (Límites de Entidad):
+  □ Compara Chunking vs NER
+  □ Identifica escenarios de superioridad
+  □ Ejemplos concretos (legal, directorios, etc.)
+  □ Justificación técnica clara
+
+□ Respuesta Pregunta 3 (POS Tagging):
+  □ Explica por qué es esencial
+  □ Describe cascada de errores
+  □ Conecta con análisis sintáctico
+  □ Evidencia de modelo robusto
+
+□ Formato del informe:
+  □ 2-3 páginas (PDF convertido)
+  □ Sin errores ortográficos
+  □ Figuras/tablas bien etiquetadas
+  □ Referencias a código
+
+ENTREGABLES
+─────────────────────────────────────────────────────────────────────────────
+
+OBLIGATORIOS:
+□ practica3b.py - Script principal completo
+□ INFORME_COMPARATIVO.pdf - Informe formal
+□ resultados_comparativa.json - Resultados en JSON
+□ README.md - Instrucciones de uso
+
+ALTAMENTE RECOMENDADOS (BONUS):
+□ ejemplos_complementarios.py - Ejemplos reutilizables
+□ Pipeline híbrido implementado y probado
+□ Análisis de casos límite documentado
+
+EXTRAS:
+□ Pruebas unitarias para funciones clave
+□ Benchmark de rendimiento (tiempo)
+□ Visualización de resultados
+□ Comentarios académicos citables
+
+ÚLTIMA VERIFICACIÓN
+─────────────────────────────────────────────────────────────────────────────
+
+□ ¿Comprendo cuándo usar NLTK? → SÍ / NO
+  Debes poder responder: "NLTK es mejor para _________ porque _________"
+
+□ ¿Comprendo cuándo usar spaCy? → SÍ / NO
+  Debes poder responder: "spaCy es mejor para _________ porque _________"
+
+□ ¿Puedo diseñar un pipeline híbrido? → SÍ / NO
+  Debes poder código mostrar que combina ambas librerías
+
+□ ¿Explico correctamente la cascada de errores? → SÍ / NO
+  Debes conectar: Tokenización → POS → Dependencias → Entidades → Relaciones
+
+Si respondiste "NO" a cualquiera, revisa el INFORME_COMPARATIVO.md
+
+================================================================================
+"""
+
+# ============================================================================
+# PRINT AL EJECUTAR ESTE ARCHIVO
+# ============================================================================
+
+if __name__ == "__main__":
+    print(preguntas_adicionales)
+    print("\n" + "=" * 80 + "\n")
+    print(rubrica_numerica)
+    print("\n" + "=" * 80 + "\n")
+    print(checklist_autoevaluacion)
